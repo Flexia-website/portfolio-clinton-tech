@@ -99,7 +99,7 @@ function pace(target) {
 }
 function renderFlat(p) {
   if (!flat || p < .5) { shown = null; restUntil = 0; return false; }
-  const s = pace(THREE.MathUtils.clamp((p - .55) / .45, 0, 1) * (path.length - 1));
+  const s = pace(Math.round(THREE.MathUtils.clamp((p - .55) / .45, 0, 1) * (path.length - 1)));   // always finish the walk to a room
   const i = Math.min(path.length - 2, s | 0), f = s - i;
   eye.position.lerpVectors(path[i][0], path[i + 1][0], f);
   look.lerpVectors(path[i][1], path[i + 1][1], f);
