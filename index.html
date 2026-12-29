@@ -357,15 +357,6 @@ section.block>.wrap,.hero>.wrap{background:var(--glass);border:1px solid var(--l
 
 footer{background:var(--glass);padding:3rem 0 100px}
 
-/* drive controls */
-#rideBar{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;gap:8px}
-#rideBar[hidden]{display:none}
-#rideBar button{font:600 .9rem var(--body);background:var(--danfo);color:#111;border:0;border-radius:99px;min-height:44px;padding:0 1.2rem;cursor:pointer;box-shadow:0 4px 14px #0008}
-body:not(.driving) #honk{display:none}
-#pad{display:none;position:fixed;left:12px;right:12px;bottom:70px;justify-content:space-between;z-index:40;touch-action:none;user-select:none;-webkit-user-select:none}
-#pad button{width:58px;height:58px;margin-right:8px;border:0;border-radius:50%;background:rgba(7,10,28,.7);color:#fff;font-size:1.2rem;touch-action:none}
-body.driving{overflow:hidden} body.driving main,body.driving header,body.driving footer{visibility:hidden}
-body.driving #pad{display:flex}
 
 @media(min-width:900px){
   :root{--pad:2rem}
@@ -378,7 +369,6 @@ body.driving #pad{display:flex}
   .proj,.proj.lead{flex-basis:80%}
 }
 @media(max-width:899px){
-  #rideBar{top:76px;bottom:auto}
   .hero{padding:32svh 0 16px}
   .actions{flex-wrap:nowrap;gap:.5rem} .actions .btn{flex:1;justify-content:center;padding:.8rem .5rem;font-size:.85rem;white-space:nowrap}
   .lede{font-size:.92rem;line-height:1.55}
@@ -387,8 +377,6 @@ body.driving #pad{display:flex}
 /* ===== THEME: from the logo, ink on bone ===== */
 :root{--bone:#F0EFE8;--ink:#111110;--paper:#F0EFE8;--paper-2:#E3E1D7;--text:#1c1c1a;--muted:#55544e;--line:#cfccbf;--cobalt:#111110;--sky:#111110;--danfo:#111110;--glass:rgba(240,239,232,.94)}
 html{background:var(--bone)}
-#ride{filter:grayscale(1) sepia(.16) contrast(1.06) brightness(1.08);transition:filter .5s}
-body.driving #ride{filter:none}   /* colour comes back when you take the wheel */
 h1,h2,h3,.brand,.btn-line,.tools p,.stat b,.accordion-btn,.accordion-btn .chev,.accordion-content blockquote,#projects h2,#projects h3{color:var(--ink)}
 .role,.brand b,.proj-kind{color:var(--ink)}
 .hero h1,.hero{text-shadow:none} .hero h1 .outline{-webkit-text-stroke:1.5px var(--ink)}
@@ -398,9 +386,8 @@ h1,h2,h3,.brand,.btn-line,.tools p,.stat b,.accordion-btn,.accordion-btn .chev,.
 .nav-links a:hover{color:var(--ink)}
 section.block>.wrap,.hero>.wrap{border:1.5px solid var(--ink);box-shadow:6px 6px 0 var(--ink)}
 .status{background:transparent;border-color:var(--ink);color:var(--ink)} .status i{background:#0f8a5f}
-.btn-fill,.nav-cta,#rideBar button{background:var(--ink);border-color:var(--ink);color:var(--bone)}
+.btn-fill,.nav-cta{background:var(--ink);border-color:var(--ink);color:var(--bone)}
 .btn-line{border-color:var(--ink)} .btn:hover,.nav-cta:hover{background:#333;border-color:#333;color:var(--bone)}
-#rideBar button{box-shadow:0 0 0 1.5px var(--bone),0 4px 14px #0006}
 .portrait::before{background:var(--ink)} .portrait img{border:1.5px solid var(--ink)}
 .skill-ic{background:var(--ink);color:var(--bone);border-color:var(--ink)}
 .tool i{color:var(--ink)}
@@ -419,7 +406,14 @@ footer{background:var(--ink);color:var(--bone)} footer h2,footer .cta-title{colo
 @media(min-width:900px){.portrait{width:128px} .hero h1{font-size:3.4rem}}
 </style>
 <style id="colour">
-body{background:linear-gradient(160deg,#e9e5ff 0%,#ffe4ef 30%,#fff1cc 55%,#d9f7ea 78%,#dcebff 100%)!important}
+body{background:transparent!important}
+html{min-height:100%;background:linear-gradient(160deg,#e9e5ff 0%,#ffe4ef 30%,#fff1cc 55%,#d9f7ea 78%,#dcebff 100%)!important}
+#flat h2,#flat .skip{background:rgba(16,16,20,.82)!important;border:1px solid #d9b45b;color:#f3e3b3!important;text-shadow:none!important;backdrop-filter:blur(10px)}
+#flat h2{width:max-content;margin:0 auto;padding:.55rem 1.3rem;border-radius:99px;font:600 1rem Georgia,serif!important;letter-spacing:.08em}
+#flat .skip{top:128px}
+#room{background:linear-gradient(145deg,rgba(24,24,32,.93),rgba(10,10,14,.93))!important;border:1px solid #d9b45b;border-radius:18px!important;padding:1.1rem 1.25rem!important;color:#f7f3e8!important;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 0 0 4px rgba(217,180,91,.1);backdrop-filter:blur(14px)}
+#room small{display:block;color:#d9b45b;font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;padding-bottom:.55rem;margin-bottom:.6rem;border-bottom:1px solid rgba(217,180,91,.35)}
+#room p{font:400 1.02rem/1.6 Georgia,serif}
 .nav{background:#2b1a78!important;border-color:#2b1a78!important}
 .nav .brand,.menu-btn,.nav-links a{color:#fff!important}
 .brand b,.role{color:#ff3d7f!important}
@@ -573,7 +567,7 @@ footer{background:#2b1a78!important}
         </div>
     </section>
 
-    <section id="flat" aria-label="A walk through my flat"><h2>Come home with me</h2><a class="skip" href="#skills">Skip tour</a><p id="room" hidden></p></section>
+    <section id="flat" aria-label="A walk through my flat"><h2>Come home with me</h2><a class="skip" href="#skills">Skip tour</a><div id="room" hidden><small></small><p></p></div></section>
 
     <section id="skills" class="block">
         <div class="wrap">
@@ -780,8 +774,8 @@ footer{background:#2b1a78!important}
 
 <div id="fade"></div>
 <canvas id="ride" aria-hidden="true"></canvas>
-<div id="rideBar" hidden><button id="drive">Drive</button><button id="honk">Honk</button></div>
-<div id="pad"><div><button data-key="left" aria-label="Steer left">◀</button><button data-key="right" aria-label="Steer right">▶</button></div><div><button data-key="back" aria-label="Reverse">▼</button><button data-key="gas" aria-label="Accelerate">▲</button></div></div>
+
+<div><button data-key="back" aria-label="Reverse">▼</button><button data-key="gas" aria-label="Accelerate">▲</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="js/ride.js"></script>
 </body>

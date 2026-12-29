@@ -11,7 +11,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 const camera = new THREE.PerspectiveCamera(55, 1, .1, 700);
 const pointer = { x: 0, y: 0 };
 addEventListener("pointermove", e => { pointer.x = e.clientX / innerWidth - .5; pointer.y = e.clientY / innerHeight - .5; });
-let w, h, driving = false;
+let w, h;
 
 // the flat: scrolling through #flat walks from the front door through the rooms
 const section = document.getElementById("flat");
@@ -79,7 +79,7 @@ const rooms = [
 // progress through #flat: 0-.45 park, step out and walk to the door; then inside
 const progress = () => {
   const r = section.getBoundingClientRect();
-  if (driving || r.top > 0 || r.bottom < innerHeight * .6) return -1;
+  if (r.top > 0 || r.bottom < innerHeight * .6) return -1;
   return THREE.MathUtils.clamp(-r.top / (r.height - innerHeight), 0, 1);
 };
 const fade = document.getElementById("fade");
@@ -100,8 +100,11 @@ function renderFlat(p) {
   me.rotation.y = moving ? heading : Math.atan2(eye.position.x - me.position.x, eye.position.z - me.position.z);
   stride();
   sit(!moving && me.position.distanceTo(stand[2]) < .1);
-  const text = rooms[Math.round(s)];
-  if (caption.textContent !== text) caption.textContent = text;
+  const n = Math.round(s), line = caption.querySelector("p");
+  if (line.textContent !== rooms[n]) {
+    caption.querySelector("small").textContent = `0${n + 1} / 0${rooms.length}  ${["Welcome", "What I build", "The desk", "After hours"][n]}`;
+    line.textContent = rooms[n];
+  }
   eye.aspect = w / h; eye.fov = w < h ? 85 : 65; eye.updateProjectionMatrix();
   renderer.render(flat.three, eye);
   return true;
@@ -129,8 +132,9 @@ block(2.4, 3.4, .2, 0xffc61a, 0, 1.7, 128.45, true);
 for (const x of [-4.5, 4.5]) block(2.6, 2, .2, 0x9fd4ff, x, 3.4, 128.45, true);
 block(3, .08, 16, 0xc9b28c, 0, .14, 120);
 const sign = document.createElement("canvas"); sign.width = 512; sign.height = 96;
-const ink = sign.getContext("2d"); ink.fillStyle = "#0b1030"; ink.fillRect(0, 0, 512, 96);
-ink.fillStyle = "#ffc61a"; ink.font = "700 56px sans-serif"; ink.textAlign = "center"; ink.fillText("MY LAGOS FLAT", 256, 68);
+const ink = sign.getContext("2d"); ink.fillStyle = "#101014"; ink.fillRect(0, 0, 512, 96);
+ink.strokeStyle = "#d9b45b"; ink.lineWidth = 3; ink.strokeRect(9, 9, 494, 78);
+ink.fillStyle = "#f3e3b3"; ink.font = "600 40px Georgia, serif"; ink.textAlign = "center"; ink.textBaseline = "middle"; ink.fillText("M Y   L A G O S   F L A T", 256, 50);
 const board = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sign) }));
 board.position.set(0, 5.2, 128.3); board.rotation.y = Math.PI; scene.add(board);
 
@@ -192,44 +196,13 @@ function arrive(p, dt) {
   renderer.render(scene, camera);
 }
 
-// auto ride follows the park's perimeter loop; drive mode lets the visitor steer
-let angle = Math.PI / 2, heading = 0, speed = 0, last = scrollY, t0 = performance.now();
-const held = new Set();
-const keys = { ArrowUp: "gas", ArrowDown: "back", ArrowLeft: "left", ArrowRight: "right", w: "gas", s: "back", a: "left", d: "right" };
-addEventListener("keydown", e => { if (driving && keys[e.key]) { held.add(keys[e.key]); e.preventDefault(); } if (e.key === "Escape") setDriving(false); });
-addEventListener("keyup", e => held.delete(keys[e.key]));
-for (const b of document.querySelectorAll("[data-key]")) {
-  b.onpointerdown = e => { b.setPointerCapture(e.pointerId); held.add(b.dataset.key); };
-  b.onpointerup = b.onpointercancel = () => held.delete(b.dataset.key);
-}
-const driveButton = document.getElementById("drive");
-function setDriving(on) {
-  driving = on; held.clear(); speed = 0;
-  camera.position.set(0, 0, 0);
-
-  document.body.classList.toggle("driving", on);
-  driveButton.textContent = on ? "Exit drive" : "Drive";
-  resize();
-}
-driveButton.onclick = () => setDriving(!driving);
-let audio;
-document.getElementById("honk").onclick = () => {
-  audio ||= new AudioContext();
-  for (const f of [392, 494]) {
-    const o = audio.createOscillator(), g = audio.createGain();
-    o.type = "square"; o.frequency.value = f; g.gain.value = .04;
-    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + .35);
-  }
-};
-const blocked = (x, z) => Math.hypot(x, z) > 148 ||
-  window.__world.colliders.some(c => x > c.minX - 1.5 && x < c.maxX + 1.5 && z > c.minZ - 1.5 && z < c.maxZ + 1.5);
-
+// the car follows the park's perimeter loop
+let angle = Math.PI / 2, heading = 0, last = scrollY, t0 = performance.now();
 function resize() {
   w = canvas.clientWidth; h = canvas.clientHeight;
   renderer.setSize(w, h, false);
   camera.aspect = w / h; camera.fov = w < h ? 68 : 52;
-  if (driving) camera.clearViewOffset();
-  else camera.setViewOffset(w, h, w < 900 ? 0 : -w * .22, h * (w < 900 ? .27 : -.04), w, h);   // keep the car clear of the panels
+  camera.setViewOffset(w, h, w < 900 ? 0 : -w * .22, h * (w < 900 ? .27 : -.04), w, h);   // keep the car clear of the panels
   camera.updateProjectionMatrix();
 }
 const goal = new THREE.Vector3(), target = new THREE.Vector3();
@@ -237,33 +210,20 @@ function frame(dt) {
   const p = progress();
   caption.hidden = p < .55;
   fade.style.opacity = p < 0 ? 0 : Math.max(0, 1 - Math.abs(p - .52) / .07, 1 - p / .05);
-  document.getElementById("rideBar").hidden = p >= 0;
   if (renderFlat(p)) return;
   if (p >= 0) return arrive(p, dt);
   driver.root.visible = false;
-  let moved;
-  if (driving) {
-    speed += ((held.has("gas") ? 1 : 0) - (held.has("back") ? 1 : 0)) * 18 * dt;
-    speed = THREE.MathUtils.clamp(speed * (1 - .7 * dt), -8, 24);
-    heading += ((held.has("left") ? 1 : 0) - (held.has("right") ? 1 : 0)) * 1.8 * dt * THREE.MathUtils.clamp(speed / 7, -1, 1);
-    moved = speed * dt;
-    const x = car.position.x + Math.cos(heading) * moved, z = car.position.z - Math.sin(heading) * moved;
-    if (blocked(x, z) && !blocked(car.position.x, car.position.z)) { speed *= -.3; moved = 0; }
-    else car.position.set(x, 0, z);
-  } else {
-    moved = (calm ? 0 : dt * 6) + Math.abs(scrollY - last) * .025;
-    angle += moved / 112;
-    car.position.set(Math.cos(angle) * 112, 0, Math.sin(angle) * 112);
-    heading = Math.atan2(-Math.cos(angle), -Math.sin(angle));
-  }
+  const moved = (calm ? 0 : dt * 6) + Math.abs(scrollY - last) * .025;
+  angle += moved / 112;
+  car.position.set(Math.cos(angle) * 112, 0, Math.sin(angle) * 112);
+  heading = Math.atan2(-Math.cos(angle), -Math.sin(angle));
   last = scrollY;
   car.position.y = window.__park._groundInfo(car.position.x, car.position.z).y + .1;
   car.rotation.y = heading;
   for (const wheel of model.userData.wheels || []) if (wheel.spin) wheel.spin.rotation[wheel.spinZ ? "z" : "x"] += (wheel.spinZ ? -moved : moved) * 2;
   park.update(dt);
-  if (driving && Math.hypot(car.position.x - DOOR.x, car.position.z - DOOR.z) < 13) { setDriving(false); section.scrollIntoView(); }
   // chase camera; scrolling swings it around the car
-  const swing = driving ? 0 : -1.15 + Math.sin(scrollY / innerHeight) * .45 + pointer.x * .5;
+  const swing = -1.15 + Math.sin(scrollY / innerHeight) * .45 + pointer.x * .5;
   const back = heading + Math.PI + swing;
   goal.set(car.position.x + Math.cos(back) * 11, car.position.y + 4.5, car.position.z - Math.sin(back) * 11);
   camera.position.lerp(goal, camera.position.lengthSq() ? .12 : 1);
@@ -272,7 +232,6 @@ function frame(dt) {
   renderer.render(scene, camera);
 }
 addEventListener("resize", resize); resize();
-document.getElementById("rideBar").hidden = false;
 renderer.setAnimationLoop(now => { const dt = Math.min(.05, (now - t0) / 1000); t0 = now; frame(dt); });
 if (!calm) for (const card of document.querySelectorAll(".proj,.skill")) {
   card.onpointermove = e => {
