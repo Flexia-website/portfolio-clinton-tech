@@ -83,9 +83,21 @@ const progress = () => {
   return THREE.MathUtils.clamp(-r.top / (r.height - innerHeight), 0, 1);
 };
 const fade = document.getElementById("fade");
+// the tour follows the scroll at a walking pace, and rests at the desk
+const PACE = .18, DESK = 2, REST = 4500;   // rooms per second, seated milliseconds
+let shown = null, ticked = 0, restUntil = 0;
+function pace(target) {
+  const now = performance.now(), dt = Math.min(.1, (now - ticked) / 1000);
+  ticked = now;
+  if (shown === null || calm) return shown = target;
+  if (now < restUntil) return shown;
+  let next = shown + THREE.MathUtils.clamp(target - shown, -PACE * dt, PACE * dt);
+  if ((shown < DESK && next >= DESK) || (shown > DESK && next <= DESK)) { next = DESK; restUntil = now + REST; }
+  return shown = next;
+}
 function renderFlat(p) {
-  if (!flat || p < .5) return false;
-  const s = THREE.MathUtils.clamp((p - .55) / .45, 0, 1) * (path.length - 1);
+  if (!flat || p < .5) { shown = null; restUntil = 0; return false; }
+  const s = pace(THREE.MathUtils.clamp((p - .55) / .45, 0, 1) * (path.length - 1));
   const i = Math.min(path.length - 2, s | 0), f = s - i;
   eye.position.lerpVectors(path[i][0], path[i + 1][0], f);
   look.lerpVectors(path[i][1], path[i + 1][1], f);
