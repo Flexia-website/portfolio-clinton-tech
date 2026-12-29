@@ -84,22 +84,23 @@ const progress = () => {
 };
 const fade = document.getElementById("fade");
 // the tour follows the scroll at a walking pace, and rests at the desk
-const PACE = .2, REST = 4500;   // rooms per second, milliseconds to read each caption
+const PACE = .32, REST = 1500, DESK_REST = 5000;   // rooms per second, milliseconds stopped
 let shown = null, ticked = 0, restUntil = 0;
 function pace(target) {
   const now = performance.now(), dt = Math.min(.5, (now - ticked) / 1000);
   ticked = now;
   if (calm) return shown = target;
-  if (shown === null) { restUntil = now + REST; return shown = 0; }
+  if (shown === null) return shown = 0;   // no wait at the door
   if (now < restUntil) return shown;
   let next = shown + THREE.MathUtils.clamp(target - shown, -PACE * dt, PACE * dt);
   const stop = target > shown ? Math.floor(shown) + 1 : Math.ceil(shown) - 1;   // never skip a room
-  if (target > shown ? next >= stop : target < shown && next <= stop) { next = stop; restUntil = now + REST; }
+  if (target > shown ? next >= stop : target < shown && next <= stop) { next = stop; restUntil = now + (stop === 2 ? DESK_REST : REST); }
   return shown = next;
 }
 function renderFlat(p) {
   if (!flat || p < .5) { shown = null; restUntil = 0; return false; }
-  const s = pace(Math.round(THREE.MathUtils.clamp((p - .55) / .45, 0, 1) * (path.length - 1)));   // always finish the walk to a room
+  const u = (p - .5) / .5;   // a small scroll starts the walk; the desk gets the longest stretch
+  const s = pace(u < .04 ? 0 : u < .3 ? 1 : u < .78 ? 2 : 3);
   const i = Math.min(path.length - 2, s | 0), f = s - i;
   eye.position.lerpVectors(path[i][0], path[i + 1][0], f);
   look.lerpVectors(path[i][1], path[i + 1][1], f);
