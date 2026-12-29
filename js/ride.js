@@ -84,15 +84,17 @@ const progress = () => {
 };
 const fade = document.getElementById("fade");
 // the tour follows the scroll at a walking pace, and rests at the desk
-const PACE = .18, DESK = 2, REST = 4500;   // rooms per second, seated milliseconds
+const PACE = .2, REST = 4500;   // rooms per second, milliseconds to read each caption
 let shown = null, ticked = 0, restUntil = 0;
 function pace(target) {
-  const now = performance.now(), dt = Math.min(.1, (now - ticked) / 1000);
+  const now = performance.now(), dt = Math.min(.5, (now - ticked) / 1000);
   ticked = now;
-  if (shown === null || calm) return shown = target;
+  if (calm) return shown = target;
+  if (shown === null) { restUntil = now + REST; return shown = 0; }
   if (now < restUntil) return shown;
   let next = shown + THREE.MathUtils.clamp(target - shown, -PACE * dt, PACE * dt);
-  if ((shown < DESK && next >= DESK) || (shown > DESK && next <= DESK)) { next = DESK; restUntil = now + REST; }
+  const stop = target > shown ? Math.floor(shown) + 1 : Math.ceil(shown) - 1;   // never skip a room
+  if (target > shown ? next >= stop : target < shown && next <= stop) { next = stop; restUntil = now + REST; }
   return shown = next;
 }
 function renderFlat(p) {
@@ -104,7 +106,7 @@ function renderFlat(p) {
   look.x += pointer.x * 4; look.y -= pointer.y * 2;
   eye.lookAt(look);
   // the character walks room to room and stops to face the visitor
-  const me = driver.root, t = THREE.MathUtils.clamp((f - .28) / .44, 0, 1);
+  const me = driver.root, t = THREE.MathUtils.clamp((f - .08) / .84, 0, 1);
   const from = stand[i], to = stand[i + 1], moving = t > 0 && t < 1;
   if (me.parent !== flat.three) flat.three.add(me);
   me.visible = true;
@@ -112,8 +114,8 @@ function renderFlat(p) {
   me.rotation.y = moving ? heading : Math.atan2(eye.position.x - me.position.x, eye.position.z - me.position.z);
   stride();
   sit(!moving && me.position.distanceTo(stand[2]) < .1);
-  const n = Math.round(s), line = caption.querySelector("p");
-  if (line.textContent !== rooms[n]) {
+  const n = f < .5 ? i : i + 1, line = caption.querySelector("p");
+  if ((!moving || !line.textContent) && line.textContent !== rooms[n]) {   // changes when he arrives
     caption.querySelector("small").textContent = `0${n + 1} / 0${rooms.length}  ${["Welcome", "What I build", "The desk", "After hours"][n]}`;
     line.textContent = rooms[n];
   }
